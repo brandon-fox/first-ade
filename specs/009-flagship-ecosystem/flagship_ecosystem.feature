@@ -1,9 +1,10 @@
 Feature: First-ADE flagship: one kernel, one contract
   As a reader with five minutes and no context
-  I want one command that shows a deterministic gate refusing a bad change
-  So that I can judge the method by running it, then take any single piece away with me
+  I want evidence I can re-run that a deterministic gate earns its cost
+  So that I can judge the method by its results, then take any single piece away with me
 
   # Step code is optional until v1.0. Requirement ids refer to spec.md.
+  # FR-007 is re-specified in issue 190.
 
   Scenario: FR-001 - the five-minute reader gets a verdict
     Given a clean clone of the kernel repository
@@ -12,10 +13,9 @@ Feature: First-ADE flagship: one kernel, one contract
     And a SARIF 2.1.0 file and a receipt are written
     And no model call was made
 
-  Scenario: FR-001 - a missing analyzer fails closed
-    Given an axioms file that enables a guard whose analyzer is not installed
-    When the check runs
-    Then the command exits 2
+  Scenario: FR-001 - the kernel wraps no engine
+    Given the kernel package
+    Then no module in it starts another analyzer's process
 
   Scenario: FR-007 - an agent cannot edit its own guardrails
     Given the agent hook is installed
@@ -24,21 +24,8 @@ Feature: First-ADE flagship: one kernel, one contract
     And the output names the violated axiom
     And the scripted demo finishes within 90 seconds
 
-  Scenario Outline: FR-003 - each adapter stands alone
-    Given a repository with only the kernel installed
-    When the <adapter> is added with its one documented line
-    Then the kernel check runs through it
-    And no other adapter is required
-
-    Examples:
-      | adapter             |
-      | agent hook          |
-      | CI Action           |
-      | pre-commit hook     |
-      | repository template |
-
   Scenario: FR-002 - pieces connect only through the contract
-    Given any adapter or application in the ecosystem
+    Given any application in the ecosystem
     Then it invokes the CLI or reads and writes the axioms file, SARIF and receipt
     And it imports nothing from the kernel package
 

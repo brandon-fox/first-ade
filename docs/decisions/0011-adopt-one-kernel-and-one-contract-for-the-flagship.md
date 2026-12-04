@@ -21,18 +21,18 @@ The design is in [specs/009-flagship-ecosystem/spec.md](../../specs/009-flagship
 
 ## Considered Options
 
-*   **Option 1**: One kernel (the control plane from PR #183), with adapters and applications joined by one contract.
+*   **Option 1**: One small kernel (from PR #183) and one contract, with existing engines used directly instead of wrapped.
 *   **Option 2**: Keep the `ade-compliance` framework on `main` as the flagship.
 *   **Option 3**: Split every piece into its own repository.
 
 ## Decision Outcome
 
-Chosen option: "Option 1", because it gives the smallest surface a single maintainer can keep honest, and the contract (axioms file in; exit code, SARIF and receipt out) makes each piece separable at the CLI. The kernel lands with `specs/`, `docs/` and the decision records restored, is then frozen, and stays frozen until the evidence ledger is published.
+Chosen option: "Option 1", because it gives the smallest surface a single maintainer can keep honest, and the contract (axioms file in; exit code, SARIF and receipt out) makes each piece separable at the CLI. The kernel lands with `specs/`, `docs/` and the decision records restored, is then frozen, and stays frozen until the evidence ledger is published. An adversarial review on the same day cut the planned adapters and put the evidence run ahead of any demo; the cuts are listed in the plan.
 
 ### Positive Consequences
 
-*   Every guard delegates to a proven engine; the check path makes no model call.
-*   Adapters and applications depend on a file contract, not on kernel internals.
+*   Nothing is wrapped that already exists; the check path makes no model call.
+*   Applications depend on a file contract, not on kernel internals.
 *   No new repositories.
 
 ### Negative Consequences
@@ -44,7 +44,7 @@ Chosen option: "Option 1", because it gives the smallest surface a single mainta
 
 ### Option 1: One kernel, one contract
 
-*   Good, because the five-minute demo is one command.
+*   Good, because the evidence can be re-run with one command.
 *   Good, because pieces separate without new repositories.
 *   Bad, because work already on `main` is parked.
 

@@ -4,36 +4,48 @@
 
 ## Summary
 
-Land the kernel with its spec restored, freeze it, then show, connect and prove, in that order. The rule for the whole plan: run what exists before building more.
+Land a smaller kernel with its spec restored, freeze it, then connect, prove and show, in that order. The rule for the whole plan: run what exists before building more.
 
 ## Phases
 
 | Phase | Outcome | Requirements |
 | --- | --- | --- |
-| 0 Land | PR #183 rebased with `specs/`, `docs/` and the ADRs kept; passes A1–A9; one vocabulary; tagged v0.1.0; freeze begins | FR-001, FR-004, FR-005, FR-006, FR-010 |
-| 1 Show | Five-minute README path and the 90-second blocked-agent demo | FR-007 |
-| 2 Adapters | Action, pre-commit hook and template each work with only the kernel | FR-002, FR-003 |
-| 3 Connect | Vindicta consumes the kernel through the contract; the kernel depends on nothing in return | FR-008 |
-| 4 Prove | Ledger and write-up published; the freeze may lift | FR-009 |
+| 0 Land | PR #183 rebased with `specs/`, `docs/` and the ADRs kept, and the cuts below applied; passes A1–A9; one vocabulary; tagged v0.1.0; freeze begins | FR-001, FR-004, FR-005, FR-006, FR-010 |
+| 1 Connect | The Vindicta dice core declares its invariants; the kernel depends on nothing in return | FR-008 |
+| 2 Prove | Ledger and write-up published; the freeze may lift | FR-009 |
+| 3 Show | A README that leads with the evidence, and one command that re-runs it | FR-007 |
+
+## Cuts from the review
+
+An adversarial review on 2026-12-04 found most of the kernel redundant with existing tools. These cuts land in Phase 0, before the tag.
+
+| Cut | Tracked in |
+| --- | --- |
+| The ast-grep guard gives way to Ruff rules | [#187](https://github.com/brandon-fox/first-ade/issues/187) |
+| The CUE adapter gives way to validation in the Python loader | [#188](https://github.com/brandon-fox/first-ade/issues/188) |
+| The import-linter wrapper gives way to `lint-imports` run directly | [#189](https://github.com/brandon-fox/first-ade/issues/189) |
+| The agent hook gives way to native permission rules and a CI rule; the tamper guard is unwired and bypassable today | [#190](https://github.com/brandon-fox/first-ade/issues/190) |
+| Org axioms A2 to A7 give way to pre-commit-hooks and ruleset rules | [#191](https://github.com/brandon-fox/first-ade/issues/191) |
+| Published adapters and the stand-alone adapter requirement leave this design | this change |
 
 ## Decision D1: demo first or evidence first
 
-- **Question**: after Phase 0, does the next work show the kernel (Phase 1) or prove the claim (Phase 4)?
-- **Why stuck**: the design serves two readers, one who wants to see it run and one who wants proof, and they are not yet ranked.
-- **Inputs**: one maintainer on evenings and weekends. The demo depends only on Phase 0. The proof needs the kernel and any code generator; the ledger records which one. `VERIFY:` proof effort is unknown; resolve by timing the first two ledger tasks, not by estimate.
+**Decided 2026-12-04: (b), evidence first.**
+
+- **Question**: after Phase 0, does the next work show the kernel or prove the claim?
+- **Why stuck**: the design serves two readers, one who wants to see it run and one who wants proof.
+- **Inputs**: one maintainer on evenings and weekends. The review found that a demo of a blocked edit shows a stock platform feature, so it sets nothing apart. The proof needs the kernel and any code generator; the ledger records which one. `VERIFY:` proof effort is unknown; resolve by timing the first two ledger tasks, not by estimate.
 - **Options**:
-  - (a) Demo first, phases in the order above. Something runs for a cold reader soonest; the claim stays unproven until Phase 4.
-  - (b) Evidence first, Phase 4 ahead of 1 to 3. The claim is backed sooner; nothing is quick to show for longer.
-- **Recommendation**: (a). The demo costs little once Phase 0 is in, and Phase 4 is the same work whenever it runs.
-- **Given** Phase 0 has merged, **When** the next build session starts, **Then** it works on T006 unless this decision says otherwise.
-- **Decide by**: 2026-12-11. If undecided, (a) stands.
+  - (a) Demo first. Something runs for a cold reader soonest; the claim stays unproven and the demo is not distinctive.
+  - (b) Evidence first. The one part of the flagship that is not redundant ships first; nothing is quick to show for longer.
+- **Given** Phase 0 has merged, **When** the next build session starts, **Then** it works on T007.
 
 ## Kill criteria
 
 The maintainer judges these at each phase boundary. Nothing monitors them.
 
-- **K1** Phase 0 is not merged after two build sessions: abandon PR #183, keep `main`, and re-scope the flagship to `main` plus `examples/quickstart/`.
-- **K2** The demo cannot be followed by a cold reader in 90 seconds: the kernel is not the lead; lead with the evidence write-up instead.
+- **K1** Phase 0 is not merged after two build sessions: stop work on the tool, run the evidence with existing engines only, and publish that.
+- **K2** A cold reader cannot re-run the ledger from its recorded commands: it is not evidence. Fix that before anything else is built.
 - **K3** The ledger shows no measurable difference between gated and ungated runs: publish the negative result and retire the claim.
 - **K4** A rewrite of the kernel is proposed before the ledger exists: stop. That is the failure this design exists to prevent.
 
@@ -41,18 +53,19 @@ The maintainer judges these at each phase boundary. Nothing monitors them.
 
 Each is a proposal the maintainer can overrule.
 
-- **Call 1** No new repositories; adapters ship from this repository as entry points and files.
+- **Call 1** No new repositories.
 - **Call 2** Receipts replace the SQLite audit chain. The gateway, escalation queue, overrides, web portal, self-remediation runner and prime agent are parked. Specs 001–004 stay in the tree, marked superseded by this one.
 - **Call 3** This spec takes number 009; 005–008 are held by open proposals.
 - **Call 4** Prefixes are Σ (method), A (org repository) and AX (a repository's own invariants).
 - **Call 5** The evidence ledger lives in the Vindicta repository and is linked from the README here.
-- **Call 6** The CI Action ships as a root `action.yml` in this repository.
+- **Call 6** The cuts land in Phase 0, before the tag, so less code has to be rebased and frozen.
+- **Call 7** K1 falls back to evidence with existing engines, not to the framework on `main`.
 
 ## Open questions
 
 Each is resolved by a test, not by discussion.
 
-- `VERIFY:` the hook blocks an agent-mode edit end to end, not only in unit tests. Test: the T006 demo script exits 2.
-- `VERIFY:` adapters are independent. Test: each adapter example passes in a clean environment holding only the kernel (T011).
-- `VERIFY:` proposals 005–008 survive the contract. Test: restate each proposal's acceptance scenarios against the CLI and files; close any that cannot be restated (T016).
-- `VERIFY:` the FR-005 and FR-010 guards can be expressed with the existing tamper and coupling guards. Test: a failing guardrail test for each, written before the rule (T004).
+- Resolved 2026-12-04: the hook does not block a shell edit of a protected path, and the tamper guard does not run in CI. Probe results are in [#190](https://github.com/brandon-fox/first-ade/issues/190).
+- `VERIFY:` an Edit deny rule also stops a shell command that writes the same path. Test: defined in [#190](https://github.com/brandon-fox/first-ade/issues/190).
+- `VERIFY:` proposals 005–008 survive the contract. Test: restate each proposal's acceptance scenarios against the CLI and files; close any that cannot be restated (T014).
+- `VERIFY:` the FR-005 and FR-010 guards can be expressed with the existing coupling guard. Test: a failing guardrail test for each, written before the rule (T004).
