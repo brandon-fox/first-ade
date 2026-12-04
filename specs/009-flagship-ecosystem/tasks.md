@@ -38,20 +38,19 @@ Every task traces to a requirement in spec.md. Phases match plan.md.
 
 ## Phase 3: Connect
 
-- [ ] T012 [FR-008] Call the check as the gate in the ALOS build executor
-- [ ] T013 [FR-008] Declare the Vindicta dice-core invariants in its own axioms file
+- [ ] T012 [FR-008] Declare the Vindicta dice-core invariants in its own axioms file and confirm the kernel runs with no application present
 
 ---
 
 ## Phase 4: Prove
 
-- [ ] T014 [FR-009] Run gated and ungated generation on the dice core and publish the ledger
-- [ ] T015 [FR-009] Publish the write-up with its stated limit and link it from the README and the personal site
+- [ ] T013 [FR-009] Run gated and ungated generation on the dice core and publish the ledger
+- [ ] T014 [FR-009] Publish the write-up with its stated limit and link it from the README and the personal site
 
 ---
 
 ## Housekeeping
 
-- [ ] T016 [FR-004] Mark specs 001 to 004 as superseded by 009
-- [ ] T017 [FR-002] Restate or close spec proposals 005 to 008 against the contract
-- [ ] T018 [FR-004] Link this spec from the First-ADE org README and profile
+- [ ] T015 [FR-004] Mark specs 001 to 004 as superseded by 009
+- [ ] T016 [FR-002] Restate or close spec proposals 005 to 008 against the contract
+- [ ] T017 [FR-004] Link this spec from the First-ADE org README and profile

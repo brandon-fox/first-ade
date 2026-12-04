@@ -40,7 +40,7 @@ One kernel. Everything else is an adapter on it or an application of it.
 | Adapter | CI Action | A workflow is gated with one `uses:` line | `action.yml` at the root here |
 | Adapter | Pre-commit hook | A commit is gated with one hook entry | `.pre-commit-hooks.yaml` here |
 | Adapter | Repository template | A new repository starts already passing | brandon-fox/repo-template |
-| Application | first-ade, ALOS, Vindicta, nectR, the personal site | Each declares its own invariants and runs the kernel | Their existing repositories |
+| Application | first-ade, Vindicta, nectR, the personal site | Each declares its own invariants and runs the kernel | Their existing repositories |
 | Evidence | Gated-versus-ungated ledger | A reader can re-run it from the recorded commands | The Vindicta repository, linked from the README here |
 
 **The contract.** `.first-ade/axioms.yaml` in; an exit code, SARIF 2.1.0 and a receipt out. Adapters and applications invoke the CLI and read or write those files. Nothing imports the kernel's internals.
@@ -60,7 +60,6 @@ flowchart LR
   end
   subgraph Applications
     F["first-ade (self-hosted)"]
-    A["ALOS build loop"]
     V["Vindicta dice core"]
     N["nectR, personal site"]
   end
@@ -70,7 +69,6 @@ flowchart LR
   T --> C
   F --> H
   F --> C
-  A --> K
   V --> C
   N --> C
   O --> E["Evidence ledger"]
@@ -86,12 +84,13 @@ flowchart LR
 - **FR-005** The spec is the truth. The kernel repository keeps `specs/`, `docs/decisions/` and its feature files, and its own axioms file fails a change that deletes them.
 - **FR-006** Self-compliance. The kernel repository passes org axioms A1–A9 and its own AX set in CI.
 - **FR-007** Demo. A scripted run of at most 90 seconds shows an agent-mode change to a protected path refused with exit 2 and the violated axiom named. One documented command reproduces it.
-- **FR-008** Ecosystem. At least three applications consume the kernel through the contract only: first-ade itself, the ALOS build loop, and the Vindicta dice core.
+- **FR-008** Ecosystem. Applications depend on the kernel and never the reverse. At least two consume it through the contract only: first-ade itself and the Vindicta dice core. The kernel installs, tests and runs with no application present.
 - **FR-009** Evidence. A public ledger compares gated and ungated generation on one bounded context and can be re-run from its recorded commands and seeds. The write-up states its limit: one slice is a case study, not a statistical result.
 - **FR-010** Freeze. After the kernel lands, a change to `src/first_ade/domain` or `src/first_ade/ports` requires a new ADR in the same change, until the FR-009 ledger is published.
 
 ## Non-goals
 
+- Any dependency on a consuming project. First-ADE stands alone.
 - A hosted service, gateway or dashboard.
 - New repositories. Pieces are separated by entry point and by file, not by repository.
 - Model calls anywhere in the check path.

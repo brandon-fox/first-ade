@@ -56,10 +56,11 @@ Feature: First-ADE flagship: one kernel, one contract
     When the org axiom validator runs against it
     Then axioms A1 to A9 pass
 
-  Scenario: FR-008 - three applications consume the kernel
-    Given first-ade, the ALOS build loop and the Vindicta dice core
+  Scenario: FR-008 - applications depend on the kernel, never the reverse
+    Given first-ade and the Vindicta dice core
     Then each declares its invariants in its own axioms file
     And each runs the kernel through the contract only
+    And the kernel installs, tests and runs with no application present
 
   Scenario: FR-009 - the evidence can be re-run
     Given the published ledger

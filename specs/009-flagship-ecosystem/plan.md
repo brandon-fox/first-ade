@@ -13,14 +13,14 @@ Land the kernel with its spec restored, freeze it, then show, connect and prove,
 | 0 Land | PR #183 rebased with `specs/`, `docs/` and the ADRs kept; passes A1–A9; one vocabulary; tagged v0.1.0; freeze begins | FR-001, FR-004, FR-005, FR-006, FR-010 |
 | 1 Show | Five-minute README path and the 90-second blocked-agent demo | FR-007 |
 | 2 Adapters | Action, pre-commit hook and template each work with only the kernel | FR-002, FR-003 |
-| 3 Connect | ALOS and Vindicta consume the kernel through the contract | FR-008 |
+| 3 Connect | Vindicta consumes the kernel through the contract; the kernel depends on nothing in return | FR-008 |
 | 4 Prove | Ledger and write-up published; the freeze may lift | FR-009 |
 
 ## Decision D1: demo first or evidence first
 
 - **Question**: after Phase 0, does the next work show the kernel (Phase 1) or prove the claim (Phase 4)?
 - **Why stuck**: the design serves two readers, one who wants to see it run and one who wants proof, and they are not yet ranked.
-- **Inputs**: one maintainer on evenings and weekends. The demo depends only on Phase 0. The proof needs the kernel plus the ALOS dispatcher. `VERIFY:` proof effort is unknown; resolve by timing the first two ledger tasks, not by estimate.
+- **Inputs**: one maintainer on evenings and weekends. The demo depends only on Phase 0. The proof needs the kernel and any code generator; the ledger records which one. `VERIFY:` proof effort is unknown; resolve by timing the first two ledger tasks, not by estimate.
 - **Options**:
   - (a) Demo first, phases in the order above. Something runs for a cold reader soonest; the claim stays unproven until Phase 4.
   - (b) Evidence first, Phase 4 ahead of 1 to 3. The claim is backed sooner; nothing is quick to show for longer.
@@ -54,5 +54,5 @@ Each is resolved by a test, not by discussion.
 
 - `VERIFY:` the hook blocks an agent-mode edit end to end, not only in unit tests. Test: the T006 demo script exits 2.
 - `VERIFY:` adapters are independent. Test: each adapter example passes in a clean environment holding only the kernel (T011).
-- `VERIFY:` proposals 005–008 survive the contract. Test: restate each proposal's acceptance scenarios against the CLI and files; close any that cannot be restated (T017).
+- `VERIFY:` proposals 005–008 survive the contract. Test: restate each proposal's acceptance scenarios against the CLI and files; close any that cannot be restated (T016).
 - `VERIFY:` the FR-005 and FR-010 guards can be expressed with the existing tamper and coupling guards. Test: a failing guardrail test for each, written before the rule (T004).
