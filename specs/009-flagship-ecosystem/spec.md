@@ -23,7 +23,7 @@ It must also break down two ways: every piece is useful alone, and all pieces jo
 | Surface | What is there | Problem |
 | --- | --- | --- |
 | `main` | `ade-compliance` 0.1.0: five verification engines, FastAPI gateway, hash-chained SQLite audit log, web portal | Large surface for one maintainer; the engines are heuristics by the README's own status line |
-| [PR #183](https://github.com/brandon-fox/first-ade/pull/183) | `first-ade` v0.1: a zero-LLM control plane binding `.first-ade/axioms.yaml` to `import-linter`, `ast-grep` and `pytest`, with SARIF output and an agent hook | Removes `specs/`, `docs/` and the ADRs; its README fails org axioms A8 and A9 (validator run 2026-12-04); conflicts with `main` |
+| [PR #183](https://github.com/brandon-fox/first-ade/pull/183) | `first-ade` v0.1: a zero-LLM control plane binding `.first-ade/axioms.yaml` to `cue`, `import-linter` and `ast-grep`, with SARIF output and an agent hook | Removes `specs/`, `docs/` and the ADRs; its README fails org axioms A8 and A9 (validator run 2026-12-04); conflicts with `main` |
 | Axiom vocabulary | Σ.1–Σ.5 in `docs/AXIOMS.md`, A1–A9 in the org repository, ADE-AX-01–04 in PR #183 | Three sets share one word; the repository description says nine, the docs say five, PR #183 says four |
 | Spec proposals 005–008 | Open pull requests | Written against the engines architecture that PR #183 replaces |
 | Evidence | A plan to compare gated and ungated generation on one Vindicta bounded context | Not yet run |
