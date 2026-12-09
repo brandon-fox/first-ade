@@ -34,14 +34,11 @@ build/
 *.swo
 
 # Project specific
-.ade_compliance/
 docs/decisions/index.md
+.mypy_cache/
+.ruff_cache/
 *.lock
+!uv.lock
 *.py.lock
 *.pycc
 **/__pycache__/
-
-
-# ADE audit logs from the quickstart examples
-examples/**/.ade_compliance/
-

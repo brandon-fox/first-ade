@@ -1,0 +1,91 @@
+name: First-ADE CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  proof-and-guard:
+    name: First-ADE Proof & Guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@8.2.0
+
+      - name: Install project dependencies
+        run: uv sync --extra dev
+
+      - name: Verify axioms (fail-closed Z3 proofs)
+        run: uv run first-ade verify axioms/
+
+      - name: Guard protected axioms (standard)
+        if: github.event_name != 'pull_request' || !contains(github.event.pull_request.labels.*.name, 'axiom-change-approved')
+        run: uv run first-ade guard --base origin/main
+
+      - name: Guard protected axioms (human-approved PR label)
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'axiom-change-approved')
+        run: uv run first-ade guard --base origin/main --allow-axiom-edit
+
+  tests-and-static-checks:
+    name: Tests, Lint, Types & Boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@8.2.0
+
+      - name: Install project dependencies
+        run: uv sync --extra dev
+
+      - name: Ruff lint & format check
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Strict type check
+        run: uv run mypy src/ axioms/
+
+      - name: Import boundary contracts
+        run: uv run lint-imports
+
+      - name: Run unit & 5-part falsification suite
+        run: uv run pytest
+
+      - name: Clean-Core License Audit
+        run: |
+          uv run python -c "
+          import importlib.metadata as md, sys
+          forbidden = ('GPL', 'AGPL', 'SSPL', 'BSL')
+          bad = []
+          for dist in md.distributions():
+              lic = (dist.metadata.get('License') or '') + ' ' + (dist.metadata.get('License-Expression') or '')
+              up = lic.upper()
+              if any(tok in up for tok in forbidden) and 'LGPL' not in up:
+                  bad.append((dist.metadata['Name'], lic.strip()))
+          if bad:
+              print('Forbidden copyleft dependencies found:', bad, file=sys.stderr)
+              sys.exit(2)
+          print('Clean-Core license check passed: 0 GPL/AGPL/SSPL/BSL dependencies.')
+          "
