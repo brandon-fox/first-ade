@@ -49,3 +49,9 @@ Chosen option: **Option 1**, with a clear graduation path to Option 3.
 
 * CrossHair/Z3 cannot prove arbitrary Python constructs (unbounded loops, heavy I/O, nonlinear arithmetic), requiring pure, clean domain cores or future Lean 4 / Dafny 4 backends for deeper invariants.
 * Legacy `ade-compliance` capabilities (FastAPI gateway, SQLite audit chain, portal) are removed from the codebase rather than maintained.
+
+## Amendment (`v0.1.1` Hardening Pass, 2026-12-08)
+
+* **Removed `first-ade guard` wrapper (`guard.py`)**: A 134-line wrapper around `git diff` repeated the wrapper mistake. `first-ade` is now a single command (`first-ade verify`), while protected paths (`axioms/`, `.github/workflows/`, `.claude/settings.json`, `tests/falsification/`) are enforced directly by `.claude/settings.json` deny rules and an inline 6-line `git diff` check in CI.
+* **Hardened discovery**: `CrossHairProver` now verifies every public top-level function (`not name.startswith("_")`) in target axiom files so typos or uncontracted functions fail closed as `UNKNOWN` (`exit 2`).
+* **Liveness + Hypothesis benchmark**: Escrow axioms now assert liveness alongside safety (so no-ops fail `REFUTED`), and the falsification suite includes a deterministic multi-variable relational parity case (`new_buyer == new_seller` with `amount > 1000`) that passes both `pytest` and 300 `Hypothesis` examples while Z3 refutes it.

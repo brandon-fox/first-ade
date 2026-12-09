@@ -1,4 +1,4 @@
-"""Unit tests for the Prover protocol, CrossHairProver, and CLI."""
+"""Unit tests for the Prover protocol, CrossHairProver, and single-command verify CLI."""
 
 from __future__ import annotations
 
@@ -28,16 +28,17 @@ def test_verification_summary_fail_closed_semantics() -> None:
         assert VerificationSummary(results=(proved, bad)).ok is False
 
 
-def test_hollow_axiom_without_contracts_is_unknown_and_exits_2(tmp_path: Path) -> None:
-    mod = tmp_path / "hollow_axioms.py"
+def test_uncontracted_or_typo_public_function_is_unknown_and_exits_2(tmp_path: Path) -> None:
+    mod = tmp_path / "typo_axioms.py"
     mod.write_text(
-        "def axiom_without_contract(x: int) -> int:\n    return x + 1\n",
+        "def axoim_typo(x: int) -> int:\n    return x + 1\n",
         encoding="utf-8",
     )
 
     prover = CrossHairProver(per_condition_timeout=2.0, per_path_timeout=1.0)
     results = prover.verify(mod)
     assert len(results) == 1
+    assert results[0].axiom_id == "axoim_typo"
     assert results[0].status is VerdictStatus.UNKNOWN
 
     runner = CliRunner()
@@ -48,15 +49,16 @@ def test_hollow_axiom_without_contracts_is_unknown_and_exits_2(tmp_path: Path) -
     assert payload["results"][0]["status"] == "unknown"
 
 
-def test_empty_target_exits_2(tmp_path: Path) -> None:
-    empty_file = tmp_path / "no_axioms.py"
-    empty_file.write_text("def helper(x: int) -> int:\n    return x\n", encoding="utf-8")
+def test_private_only_module_is_empty_and_exits_2(tmp_path: Path) -> None:
+    private_only = tmp_path / "helpers_only.py"
+    private_only.write_text("def _helper(x: int) -> int:\n    return x\n", encoding="utf-8")
 
     runner = CliRunner()
-    res = runner.invoke(main, ["verify", str(empty_file)])
+    res = runner.invoke(main, ["verify", str(private_only)])
     assert res.exit_code == 2
+    assert "EMPTY" in res.output
 
-    res_json = runner.invoke(main, ["verify", str(empty_file), "--format", "json"])
+    res_json = runner.invoke(main, ["verify", str(private_only), "--format", "json"])
     assert res_json.exit_code == 2
     payload = json.loads(res_json.output)
     assert payload["ok"] is False
