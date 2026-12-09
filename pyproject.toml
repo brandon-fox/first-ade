@@ -1,7 +1,7 @@
 [project]
 name = "first-ade"
 version = "0.1.1"
-authors = [{ name = "Brandon Fox", email = "bfoxtrotfarm@gmail.com" }]
+authors = [{ name = "Brandon Fox", email = "32090240+brandon-fox@users.noreply.github.com" }]
 license = { text = "MIT" }
 description = "Proof-backed domain axioms for AI-assisted Python code: fail-closed Z3 verification."
 readme = "README.md"
