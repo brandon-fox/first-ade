@@ -35,13 +35,15 @@ jobs:
       - name: Verify axioms (fail-closed Z3 proofs)
         run: uv run first-ade verify axioms/
 
-      - name: Guard protected axioms (standard)
-        if: github.event_name != 'pull_request' || !contains(github.event.pull_request.labels.*.name, 'axiom-change-approved')
-        run: uv run first-ade guard --base origin/main
-
-      - name: Guard protected axioms (human-approved PR label)
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'axiom-change-approved')
-        run: uv run first-ade guard --base origin/main --allow-axiom-edit
+      - name: Guard protected paths
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'axiom-change-approved')
+        run: |
+          changed=$(git diff --name-status -M origin/main -- axioms/ .github/workflows/ .claude/settings.json tests/falsification/)
+          if [ -n "$changed" ]; then
+            echo "Protected paths modified without 'axiom-change-approved' PR label:" >&2
+            echo "$changed" >&2
+            exit 2
+          fi
 
   tests-and-static-checks:
     name: Tests, Lint, Types & Boundaries

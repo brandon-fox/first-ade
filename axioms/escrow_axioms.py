@@ -1,7 +1,7 @@
-"""Human-owned mathematical axioms for the escrow reference domain.
+"""Human-owned mathematical axioms (safety + liveness) for the escrow reference domain.
 
-Verified across all inputs via `first-ade verify axioms/`. Protected from
-unauthorized edits via `first-ade guard` and `.claude/settings.json`.
+Verified across all inputs via `first-ade verify axioms/`. Every public function in
+this module is checked; helpers must be prefixed with `_`.
 """
 
 from __future__ import annotations
@@ -32,18 +32,70 @@ def _make_state(buyer_balance: int, seller_balance: int, escrow_held: int, statu
     )
 
 
+def _check_transfer_post(
+    src_is_buyer: bool,
+    dst_is_buyer: bool,
+    amount: int,
+    result: tuple[EscrowState, OpResult],
+) -> bool:
+    old, res = result
+    conserved = (
+        res.state.total() == old.total()
+        and res.state.buyer_balance >= 0
+        and res.state.seller_balance >= 0
+        and res.state.escrow_held >= 0
+    )
+    src_bal = old.buyer_balance if src_is_buyer else old.seller_balance
+    expected_ok = amount > 0 and amount <= src_bal
+    if not conserved or res.ok != expected_ok:
+        return False
+    if not expected_ok:
+        return True
+    if src_is_buyer == dst_is_buyer:
+        return res.state == old
+    if src_is_buyer and not dst_is_buyer:
+        return (
+            res.state.buyer_balance == old.buyer_balance - amount
+            and res.state.seller_balance == old.seller_balance + amount
+            and res.state.escrow_held == old.escrow_held
+            and res.state.status == old.status
+        )
+    return (
+        res.state.buyer_balance == old.buyer_balance + amount
+        and res.state.seller_balance == old.seller_balance - amount
+        and res.state.escrow_held == old.escrow_held
+        and res.state.status == old.status
+    )
+
+
+def _check_hold_post(amount: int, result: tuple[EscrowState, OpResult]) -> bool:
+    old, res = result
+    conserved = (
+        res.state.total() == old.total()
+        and res.state.buyer_balance >= 0
+        and res.state.seller_balance >= 0
+        and res.state.escrow_held >= 0
+    )
+    expected_ok = old.status == EscrowStatus.OPEN and amount > 0 and amount <= old.buyer_balance
+    if not conserved or res.ok != expected_ok:
+        return False
+    if not expected_ok:
+        return True
+    return (
+        res.state.status == EscrowStatus.HELD
+        and res.state.escrow_held == amount
+        and res.state.buyer_balance == old.buyer_balance - amount
+        and res.state.seller_balance == old.seller_balance
+    )
+
+
 @icontract.require(
     lambda buyer_balance, seller_balance, escrow_held, status_code: _valid_state(
         buyer_balance, seller_balance, escrow_held, status_code
     )
 )
 @icontract.ensure(
-    lambda result: (
-        result[1].state.total() == result[0].total()
-        and result[1].state.buyer_balance >= 0
-        and result[1].state.seller_balance >= 0
-        and result[1].state.escrow_held >= 0
-    )
+    lambda src_is_buyer, dst_is_buyer, amount, result: _check_transfer_post(src_is_buyer, dst_is_buyer, amount, result)
 )
 def axiom_transfer_conservation(
     buyer_balance: int,
@@ -54,7 +106,7 @@ def axiom_transfer_conservation(
     dst_is_buyer: bool,
     amount: int,
 ) -> tuple[EscrowState, OpResult]:
-    """Transfer conserves total value and non-negative balances across all inputs."""
+    """Transfer conserves value, enforces non-negativity, and executes valid transfers."""
     state = _make_state(buyer_balance, seller_balance, escrow_held, status_code)
     src = "buyer" if src_is_buyer else "seller"
     dst = "buyer" if dst_is_buyer else "seller"
@@ -66,18 +118,7 @@ def axiom_transfer_conservation(
         buyer_balance, seller_balance, escrow_held, status_code
     )
 )
-@icontract.ensure(
-    lambda result: (
-        result[1].state.total() == result[0].total()
-        and result[1].state.buyer_balance >= 0
-        and result[1].state.seller_balance >= 0
-        and result[1].state.escrow_held >= 0
-        and (
-            (not result[1].ok)
-            or (result[0].status == EscrowStatus.OPEN and result[1].state.status == EscrowStatus.HELD)
-        )
-    )
-)
+@icontract.ensure(lambda amount, result: _check_hold_post(amount, result))
 def axiom_hold_conservation(
     buyer_balance: int,
     seller_balance: int,
@@ -85,7 +126,7 @@ def axiom_hold_conservation(
     status_code: int,
     amount: int,
 ) -> tuple[EscrowState, OpResult]:
-    """Hold conserves total value, enforces non-negativity, and only transitions OPEN -> HELD."""
+    """Hold conserves value, enforces non-negativity, and transitions OPEN -> HELD when valid."""
     state = _make_state(buyer_balance, seller_balance, escrow_held, status_code)
     return state, escrow.hold(state, amount)
 
@@ -108,6 +149,8 @@ def axiom_hold_conservation(
                 and result[0].status == EscrowStatus.HELD
                 and result[1].state.status == EscrowStatus.RELEASED
                 and result[1].state.escrow_held == 0
+                and result[1].state.seller_balance == result[0].seller_balance + result[0].escrow_held
+                and result[1].state.buyer_balance == result[0].buyer_balance
             )
         )
     )
@@ -118,7 +161,7 @@ def axiom_release_conservation_and_finality(
     escrow_held: int,
     status_code: int,
 ) -> tuple[EscrowState, OpResult]:
-    """Release conserves total value, zeros held funds, and prevents double-release."""
+    """Release conserves value, credits seller, zeros held funds, and prevents double-release."""
     state = _make_state(buyer_balance, seller_balance, escrow_held, status_code)
     return state, escrow.release(state)
 
@@ -141,6 +184,8 @@ def axiom_release_conservation_and_finality(
                 and result[0].status == EscrowStatus.HELD
                 and result[1].state.status == EscrowStatus.REFUNDED
                 and result[1].state.escrow_held == 0
+                and result[1].state.buyer_balance == result[0].buyer_balance + result[0].escrow_held
+                and result[1].state.seller_balance == result[0].seller_balance
             )
         )
     )
@@ -151,7 +196,7 @@ def axiom_refund_conservation_and_finality(
     escrow_held: int,
     status_code: int,
 ) -> tuple[EscrowState, OpResult]:
-    """Refund conserves total value, zeros held funds, and prevents double-refund."""
+    """Refund conserves value, restores buyer, zeros held funds, and prevents double-refund."""
     state = _make_state(buyer_balance, seller_balance, escrow_held, status_code)
     return state, escrow.refund(state)
 
