@@ -65,6 +65,7 @@ When a real domain invariant (e.g., in `nectR`, `Vindicta`, or `ALOS`) hits this
 - [`src/first_ade/ports.py`](src/first_ade/ports.py): ~45-line prover-agnostic contract (`VerdictStatus`, `AxiomResult`, `Prover`, `VerificationSummary`).
 - `first-ade verify <target> [--timeout 10.0] [--format terminal|json]`: Single command running `CrossHairProver` fail-closed on every public top-level function in `target` (helpers must start with `_`).
 - [`src/first_ade/reference/escrow.py`](src/first_ade/reference/escrow.py) + [`axioms/escrow_axioms.py`](axioms/escrow_axioms.py): Standalone pure-Python reference domain and 5 safety + liveness invariants.
+- [`features/`](features/README.md) + [`tests/bdd/`](tests/bdd/): 340+ executable Gherkin scenarios & edge-case matrices covering FastAPI, Spring Boot decision cores, fee settlement, probability monotonicity, agent sandbox, clinical dosing, and fail-closed prover behavior (`uv run pytest tests/bdd/`).
 
 Install directly from git tag:
 
