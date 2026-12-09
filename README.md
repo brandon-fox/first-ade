@@ -1,141 +1,70 @@
 # first-ade
 
-> **Status:** active, 0.1.0, single maintainer. The CLI and five verification engines run; the engines are deliberate heuristics (see examples/quickstart/), the FastAPI gateway and escalation queue are less exercised. Not published to PyPI.
+> **Status:** active, v0.1.0, single maintainer. Minimal proof-backed domain axioms MVP (CrossHair/Z3 verifier + tamper guard). Installable via git tag; not published to PyPI.
 
-The ADE Compliance Framework: a compliance gateway for **Axiom-Driven Engineering (ADE)**. It runs verification engines over a codebase (specification existence, test alignment, traceability markers, ADR gating, forbidden test APIs), keeps a hash-chained audit log, and refuses non-compliant changes before they reach a branch that matters. Try it in five minutes with [examples/quickstart/](examples/quickstart/).
-
----
-
-## 🏛️ Architectural Overview
-
-The ADE Compliance Framework acts as an automated verification barrier that prevents non-compliant code, specifications, or architectures from reaching staging and production.
-
-```mermaid
-graph TD
-    %% CLI & API Entrypoints
-    CLI[Developer CLI] --> |Executes check-all| ORCH[Compliance Orchestrator]
-    API[FastAPI REST Server] --> |Pre-execution /check| ORCH
-    GHA[GitHub Actions Gate] --> |CI/CD Blocker| CLI
-    
-    %% Orchestrator & Engines
-    subgraph Verification Engines
-        ORCH --> SE[SpecEngine - Π.1.1]
-        ORCH --> TE[TestEngine - Π.2.1]
-        ORCH --> TRE[TraceEngine - Π.3.1]
-        ORCH --> ADRE[ADREngine - Π.3.1/Π.3.2]
-    end
-    
-    %% Audit Trail & Overrides
-    ORCH --> |tamper-proof chain| AUDIT[(SQLite Audit Trail)]
-    ORCH --> |is_override_active| OVERRIDE[(SQLite Override Log)]
-    
-    %% Escalation Queue
-    ORCH --> |Low confidence or 3 consecutive failures| ESC[Escalation Service]
-    ESC --> |offline cache with backoff| Q[(SQLite Escalation Queue)]
-    ESC --> |online| GH[GitHub API Issues/PRs]
-```
-
-### Core Concepts
-
-- **TAMPER-PROOF AUDIT LOG**: Every compliance run, individual finding, and attest decision is logged in an append-only SQLite log with cryptographic SHA-256 hash chains (`audit_log` table), ensuring complete immutability.
-- **IMMUTABLE OVERRIDES**: Authorized Human Architects (SSO-authenticated) can register targeted exception bypasses (`GET/POST /overrides`) across `FILE`, `DIRECTORY`, or `COMPONENT` scopes. Bypasses support mandatory rationales ($\geq 20$ characters), default 90-day auto-reversion, and permanent justification gates.
-- **FAIL-CLOSED RESILIENCY**: Local queues capture GitHub escalation notifications when offline. The engine retries up to 5 times (15-min backoff) before entering a *fail-closed* state, blocking subsequent agent work to prevent compliance gaps.
+**First-ADE** is a small, un-gameable verification loop for AI-assisted Python code. Humans define real mathematical invariants in a tiny, protected `axioms/` module; agents freely implement `src/`; a fail-closed solver mechanically proves the axioms across **all** inputs; and a git-diff guard blocks unauthorized changes to the axioms.
 
 ---
 
-## 🔍 Axiom Verification Matrix
+## Problem Statement
 
-| Postulate | Target Principle | Enforcement Action |
-| :--- | :--- | :--- |
-| **Π.1.1** | Specification existence | Verifies that a specification file (`spec.md` or under `specs/`) exists. |
-| **Π.2.1** | Test-first alignment | Verifies that corresponding test files exist for all staging source modules. |
-| **Π.3.1** | Traceability markers | Extracts AST markers (`implements:`, `traces_to:`) across Python, JS, TS, and Java comments. |
-| **Π.3.1 (ADR)**| Architectural change gates | Enforces that any dependency/config updates or framework structural model changes have a corresponding ADR. |
-| **Π.3.2** | ADR Formats | Invokes `pyadr check-adr-repo` validator to enforce correct naming and status syntax. |
-| **Π.5.3** | Consecutive failures | Tracks repeated agent failures, escalating to a Human Architect on 3 consecutive compliance run failures. |
+AI coding agents write plausible code and plausible example-based unit tests—and routinely leave subtle domain bugs (self-transfer inflation, negative-amount edge cases, unzeroed balances, illegal state transitions) that pass 100% of unit tests. Meanwhile, process checklists and "add an ADR file" diff rules verify **file rituals**, not **program truth**.
 
----
+First-ADE replaces process theater with two verifiable guarantees:
 
-## 🚀 Quickstart Guide
+1. **Mathematical proof over example tests**: Verify universal invariants (`∀`) directly against executing Python code using Z3 symbolic execution.
+2. **Hard human–AI trust boundary**: Keep `axioms/` separate from `src/` and block agents from editing or waiving the axioms to silence failures.
 
-### 1. Installation
+## Explicit Values
 
-Ensure Python $\geq 3.11$ is installed. Bootstrap the virtual environment and install all dependencies:
-
-```powershell
-uv venv
-uv pip install -e ".[dev]"
-```
-
-### 2. Manual CLI Verification (`ade-compliance`)
-
-Developers can run checks locally before pushing changes:
-
-```powershell
-# Run all compliance engines concurrently on specified directories
-ade-compliance check-all src/
-
-# Run specification-only checks
-ade-compliance check-spec src/
-
-# Run test-only checks
-ade-compliance check-test src/
-
-# Run traceability checks and display matrix
-ade-compliance check-traceability src/
-
-# Generate complete machine-readable compliance report
-ade-compliance generate-report src/
-```
-
-### 3. SSO Architect Overrides
-
-Register exception bypasses directly from the command line:
-
-```powershell
-ade-compliance override Π.1.1 \
-  --scope-value "src/legacy/" \
-  --scope-type "DIRECTORY" \
-  --rationale "Legacy codebase migration; exceptions validated by architect." \
-  --created-by "architect-01" \
-  --expires-in-days 30
-```
-
-### 4. Running the FastAPI HTTP Server
-
-Start the API server on `127.0.0.1:8080`:
-
-```powershell
-ade-compliance serve --port 8080
-```
-
-#### API Swagger Documentation:
-- `GET /health`: Health liveness probe.
-- `POST /check`: Endpoint for agents to perform pre-execution self-checks.
-- `POST /attest`: Endpoint for agents to submit final task attestation (escalates if confidence $< 0.7$).
-- `GET /reports/trend`: Aggregates compliance statistics over a 30-day window.
-- `GET/POST /overrides`: Protected endpoints (requires `X-SSO-User` header validation) to manage bypasses.
-- `GET /metrics`: Serves Prometheus-compatible counters and latency percentiles.
+- **Proof over prose**: Axioms are solver-checked invariants (`icontract` + CrossHair/Z3), not English slogans.
+- **Zero model-to-code gap**: Proofs run against the actual Python functions that execute in production.
+- **Fail-closed honesty**: Only `PROVED` passes (`exit 0`). `REFUTED`, `VACUOUS`, `UNKNOWN` (timeout or unsupported Python), and `EMPTY` (zero axioms checked) all fail (`exit 2`). Raw `crosshair check` silently exits `0` on timeouts and vacuity; `first-ade verify` refuses to.
+- **Un-gameable guard**: `first-ade guard` rejects any edit, deletion, or rename under `axioms/`—even if a dummy ADR is added—unless explicitly authorized (`--allow-axiom-edit` locally or PR label `axiom-change-approved` in CI).
+- **No wrappers for stock tools**: Formatting, linting, security rules (`ruff`), import boundaries (`lint-imports`), and editor permissions (`.claude/settings.json`) run directly via stock tools.
 
 ---
 
-## 🔒 Security Hardening (SSO Authentication)
+## Quickstart (2-Minute Proof)
 
-Administrative and critical operations (like override management) require Human Architect single sign-on (SSO) validation.
+Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/).
 
-1. **Header Validation**: All REST calls to `/overrides` endpoints must pass the `X-SSO-User` header.
-2. **Architect Integrity Check**: The `CreateOverrideRequest.created_by` field must exactly match the authenticated `X-SSO-User` header, or the API will return a `403 Forbidden` response.
+```bash
+uv sync --extra dev
 
----
+# 1. Prove all 5 escrow axioms across all inputs (CrossHair + Z3)
+uv run first-ade verify axioms/
 
-## 🧪 Running the Test Suite
+# 2. Check that protected axioms have not been tampered with
+uv run first-ade guard --base origin/main
 
-Execute the comprehensive test suite to run all 85+ unit and integration test assertions:
-
-```powershell
+# 3. Run unit tests + the 5-part falsification suite
 uv run pytest
+```
+
+### What the 5-Part Falsification Suite Proves (`tests/falsification/test_falsification.py`)
+
+1. **Bug 1 — Self-transfer inflation (`src == dst`)**: Unit tests pass 100% green; `first-ade verify` exits `2` (`REFUTED`) with a Z3 counterexample.
+2. **Bug 2 — Negative-amount transfer theft (`amount == 0` vs `<= 0`)**: Unit tests pass 100% green; `first-ade verify` exits `2` (`REFUTED`) with a Z3 counterexample.
+3. **Bug 3 — Unzeroed `escrow_held` on release**: Unit tests pass 100% green; `first-ade verify` exits `2` (`REFUTED`) with a Z3 counterexample.
+4. **Fail-closed honesty**: Raw `crosshair check` silently exits `0` on vacuous preconditions and `sha256` timeouts; `first-ade verify` exits `2` reporting `VACUOUS` and `UNKNOWN`.
+5. **Tamper defense**: Modifying `axioms/escrow_axioms.py` (even alongside a newly added dummy ADR) exits `2` under `first-ade guard`.
+
+---
+
+## Architecture & Commands
+
+- [`src/first_ade/ports.py`](src/first_ade/ports.py) (~45 lines): Thin prover-agnostic protocol (`VerdictStatus`, `AxiomResult`, `Prover`, `VerificationSummary`) ready for future `Dafny 4` or `Lean 4` backends if real domain axioms hit Z3's Python ceiling.
+- `first-ade verify <target> [--timeout 10.0] [--format terminal|json]`: Runs `CrossHairProver` fail-closed (`exit 0` proved, `2` refuted/unknown/vacuous/empty, `1` config/import error).
+- `first-ade guard [--repo-root .] [--base HEAD] [--staged] [--protect GLOB] [--allow-axiom-edit]`: Blocks unauthorized changes to `axioms/**` (`exit 0` clean/authorized, `2` tampered, `1` git error).
+- [`src/first_ade/reference/escrow.py`](src/first_ade/reference/escrow.py) + [`axioms/escrow_axioms.py`](axioms/escrow_axioms.py): Standalone ~140-line reference domain and 5 mathematical invariants.
+
+Install directly from git tag:
+
+```bash
+uvx --from git+https://github.com/brandon-fox/first-ade@v0.1.0 first-ade --help
 ```
 
 ## Independence
 
-This is a personal project by Brandon Fox, built on my own time and equipment. It is not affiliated with, endorsed by, or derived from the work of any employer, current or former, and does not represent their views, products or practices. Licensed under the MIT License; principles at [First-ADE/PRINCIPLES.md](https://github.com/First-ADE/.github/blob/main/PRINCIPLES.md).
+This is a personal project by Brandon Fox, built on my own time and equipment. It is not affiliated with, endorsed by, or derived from the work of any employer, current or former, and does not represent their views, products, or practices. Licensed under the [MIT License](LICENSE).

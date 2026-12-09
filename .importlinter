@@ -1,0 +1,25 @@
+[importlinter]
+root_packages =
+    first_ade
+
+[importlinter:contract:ports-independence]
+name = Ports layer stays decoupled from provers, guard, cli, and reference
+type = forbidden
+source_modules =
+    first_ade.ports
+forbidden_modules =
+    first_ade.provers
+    first_ade.guard
+    first_ade.cli
+    first_ade.reference
+
+[importlinter:contract:reference-independence]
+name = Reference domain stays pure and decoupled from First-ADE internals
+type = forbidden
+source_modules =
+    first_ade.reference
+forbidden_modules =
+    first_ade.ports
+    first_ade.provers
+    first_ade.guard
+    first_ade.cli
