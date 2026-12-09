@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(axioms/**)",
+      "Write(axioms/**)",
+      "Edit(.github/workflows/**)",
+      "Write(.github/workflows/**)",
+      "Edit(.claude/settings.json)",
+      "Write(.claude/settings.json)",
+      "Edit(tests/falsification/**)",
+      "Write(tests/falsification/**)",
+      "Bash(first-ade guard *--allow-axiom-edit*)"
+    ]
+  }
+}

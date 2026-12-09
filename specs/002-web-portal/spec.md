@@ -1,3 +1,5 @@
+> **Superseded by:** [ADR 0012](../../docs/decisions/0012-replace-process-theater-with-proof-backed-axioms.md) and [specs/010-proof-backed-axioms/spec.md](../010-proof-backed-axioms/spec.md).
+
 # Feature Specification: Interactive ADE Learning Portal
 
 **Feature Branch**: `002-web-portal`  
