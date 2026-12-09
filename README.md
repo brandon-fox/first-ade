@@ -62,10 +62,18 @@ When a real domain invariant (e.g., in `nectR`, `Vindicta`, or `ALOS`) hits this
 
 ## Architecture & CLI
 
-- [`src/first_ade/ports.py`](src/first_ade/ports.py): ~45-line prover-agnostic contract (`VerdictStatus`, `AxiomResult`, `Prover`, `VerificationSummary`).
-- `first-ade verify <target> [--timeout 10.0] [--format terminal|json]`: Single command running `CrossHairProver` fail-closed on every public top-level function in `target` (helpers must start with `_`).
+- [`src/first_ade/ports.py`](src/first_ade/ports.py): Prover-agnostic contract (`VerdictStatus`, `AxiomResult`, `VerificationOptions`, `Prover`, `VerificationSummary`).
+- [`src/first_ade/platforms.py`](src/first_ade/platforms.py): 10 canonical platform ABI/OS runtime profiles (`linux-x86_64`, `linux-arm64`, `macos-arm64`, `windows-x86_64`, `wasm32`, `embedded-arm32`, `s390x`/`s390x-be`, `mips-be`, `jvm`, `node-v8`).
+- [`src/first_ade/provers/`](src/first_ade/provers/):
+  - [`CrossHairProver`](src/first_ade/provers/crosshair_prover.py): Fail-closed Python `icontract` / PEP-316 symbolic verification.
+  - [`PolyglotZ3Prover`](src/first_ade/provers/polyglot/): Zero-dependency pure-Z3 AST/IR engine supporting **Java**, **TypeScript/JavaScript**, **Go**, **Rust**, **C/C++**, and `# @axiom` **Python**.
+  - [`SmtLib2Prover`](src/first_ade/provers/smt2_prover.py): Safe, fail-closed `.smt2` Z3 solver with unsat-core vacuity checks and command sandboxing.
+  - [`ProverRegistry`](src/first_ade/provers/registry.py): Deterministic mixed-directory router across all 12 supported extensions.
+- `first-ade verify <target> [--timeout 10.0] [--format terminal|json] [--platform SPEC] [--profile debug|release] [--rlimit INT] [--native-check]`: Single CLI command proving all axioms fail-closed (`0` = all `PROVED`, `1` = input/config/compile error, `2` = any non-`PROVED` or `EMPTY` outcome).
 - [`src/first_ade/reference/escrow.py`](src/first_ade/reference/escrow.py) + [`axioms/escrow_axioms.py`](axioms/escrow_axioms.py): Standalone pure-Python reference domain and 5 safety + liveness invariants.
-- [`features/`](features/README.md) + [`tests/bdd/`](tests/bdd/): 340+ executable Gherkin scenarios & edge-case matrices covering FastAPI, Spring Boot decision cores, fee settlement, probability monotonicity, agent sandbox, clinical dosing, and fail-closed prover behavior (`uv run pytest tests/bdd/`).
+- [`examples/`](examples/): Real-world compilable examples across Java, TypeScript/JS, Go, Rust, C/C++, Python, SMT-LIB2, and cross-platform ABI divergences, verified via Z3 and replayed natively in `tests/unit/test_examples_native_replay.py`.
+- [`features/`](features/README.md) + [`tests/bdd/`](tests/bdd/): 793 executable Gherkin scenarios across 13 suites covering FastAPI, Spring Boot, all 7 language backends, 10 platform profiles, and adversarial failure modes (`uv run pytest tests/bdd/`).
+- [`e2e_tests/`](e2e_tests/): 228 opaque-box end-to-end verification tests (`uv run pytest e2e_tests/`).
 
 Install directly from git tag:
 

@@ -112,7 +112,44 @@ Feature: Spring Boot enterprise decision-core axioms (Order Saga, Resilience4j, 
       | uncapped_backoff_delay |
       | inventory_over_release |
 
-  Scenario: Honest language boundary — passing a raw .java Spring controller exits with code 1
+  Scenario: Contractless raw .java Spring controller parses cleanly and fails closed as EMPTY
     Given a temporary Java file "OrderController.java"
     When I invoke first-ade verify on that Java file
-    Then the CLI exits with code 1 and mentions "Expected a .py file"
+    Then the CLI exits with code 2 and mentions "EMPTY"
+
+  Scenario: Annotated Spring Boot .java OrderSaga method is natively proved on jvm with exit 0
+    Given an annotated Spring Boot Java file "OrderSaga.java"
+    When I invoke first-ade verify on that Java file
+    Then the CLI exits with code 0 and mentions "PROVED"
+
+  Scenario Outline: Spring Boot JVM example methods prove or fail closed with exact verdicts
+    When ProverRegistry verifies Java example "<java_file>" for method "<method>"
+    Then the JVM axiom verdict is "<expected_status>"
+
+    Examples:
+      | java_file              | method                 | expected_status |
+      | OrderSaga.java         | transition             | proved          |
+      | OrderSaga.java         | refundAfterCancelBuggy | refuted         |
+      | ResilienceBackoff.java | delayUnitsCapped       | proved          |
+      | ResilienceBackoff.java | delayUnitsBuggy        | refuted         |
+      | ResilienceBackoff.java | absDeltaBuggy          | refuted         |
+      | ResilienceBackoff.java | absDeltaSafe           | proved          |
+      | ResilienceBackoff.java | nextVersionSafe        | proved          |
+      | ThreeLegClearing.java  | merchantPayout         | proved          |
+
+  Scenario Outline: Spring Boot Java contracts reject overflow traps and hold across edge inputs
+    Given a Spring Boot Java contract scenario "<case_id>"
+    When ProverRegistry verifies that Java file on "jvm"
+    Then the Java contract status is "<expected_status>"
+
+    Examples:
+      | case_id                  | expected_status |
+      | math_add_exact_guarded   | proved          |
+      | math_add_exact_unguarded | refuted         |
+      | math_mul_exact_unguarded | refuted         |
+      | idempotent_cancel_replay | proved          |
+      | shift_mask_31_trap       | refuted         |
+      | widening_abs_long        | proved          |
+      | fee_tax_clearing_exceeds | refuted         |
+      | circuit_open_blocks_all  | proved          |
+

@@ -226,3 +226,166 @@ def then_json_schema(cli_ctx: CliContext, count: int) -> None:
 def then_summary_ok(cli_ctx: CliContext, expected_ok: str) -> None:
     assert cli_ctx.summary is not None
     assert cli_ctx.summary.ok is (expected_ok == "True")
+
+
+@given(parsers.parse('a portable C increment file "{filename}"'), target_fixture="cli_ctx")
+def given_portable_c_file(tmp_path: Path, filename: str) -> CliContext:
+    target = tmp_path / filename
+    target.write_text(
+        "#include <stdint.h>\n// @axiom\n// @requires x >= 0 && x <= 50\n"
+        "// @ensures result == x + 1\nint32_t inc_plat(int32_t x) { return x + 1; }\n",
+        encoding="utf-8",
+    )
+    return CliContext(target=target)
+
+
+@when(parsers.parse('I invoke verify on that C file with "--platform" value "{platform_arg}"'))
+def when_verify_platform_arg(cli_ctx: CliContext, platform_arg: str) -> None:
+    assert cli_ctx.target is not None
+    cli_ctx.result = CliRunner().invoke(
+        main,
+        ["verify", str(cli_ctx.target), "--platform", platform_arg, "--format", "json"],
+    )
+
+
+@then(parsers.parse("platform count in JSON when ok is {expected_rows:d}"))
+def then_platform_count_when_ok(cli_ctx: CliContext, expected_rows: int) -> None:
+    assert cli_ctx.result is not None
+    if expected_rows == 0:
+        assert cli_ctx.result.exit_code != 0
+        return
+    payload = json.loads(cli_ctx.result.output)
+    assert payload["ok"] is True
+    assert len(payload["results"]) == expected_rows
+
+
+@given(parsers.parse('a portable Rust increment file "{filename}"'), target_fixture="cli_ctx")
+def given_portable_rs_file(tmp_path: Path, filename: str) -> CliContext:
+    target = tmp_path / filename
+    target.write_text(
+        "// @axiom\n// @requires x >= 0 && x <= 50\n"
+        "// @ensures result == x + 1\npub fn inc_rs(x: i32) -> i32 { x + 1 }\n",
+        encoding="utf-8",
+    )
+    return CliContext(target=target)
+
+
+@when(parsers.parse('I invoke verify on that Rust file with extra CLI args "{extra_args}"'))
+def when_verify_rs_extra_args(cli_ctx: CliContext, extra_args: str) -> None:
+    assert cli_ctx.target is not None
+    args = ["verify", str(cli_ctx.target), *extra_args.split()]
+    cli_ctx.result = CliRunner().invoke(main, args)
+
+
+@given(
+    parsers.parse('a native-check test file "{filename}" with valid flag "{is_valid}"'),
+    target_fixture="cli_ctx",
+)
+def given_native_check_file(tmp_path: Path, filename: str, is_valid: str) -> CliContext:
+    target = tmp_path / filename
+    if filename == "ok_py.py":
+        src = (
+            "import icontract\n\n@icontract.ensure(lambda x, result: result == x)\n"
+            "def id_py(x: int) -> int:\n    return x\n"
+        )
+    elif filename == "bad_py.py":
+        src = "def broken(:\n    pass\n"
+    elif filename == "bad_c.c":
+        src = "// @axiom\nint broken( { return 0; }\n"
+    elif filename == "bad_ts.ts":
+        src = "// @axiom\nexport function broken(x: number: number { return x; }\n"
+    elif filename == "ok.smt2":
+        src = "; @axiom ok_smt\n(declare-const x Int)\n(assert (>= x 0))\n; @goal\n(assert (not (>= x 0)))\n"
+    else:
+        raise ValueError(f"{filename} ({is_valid})")
+    target.write_text(src, encoding="utf-8")
+    return CliContext(target=target)
+
+
+@when("I invoke verify with native-check enabled on that file")
+def when_verify_native_check(cli_ctx: CliContext) -> None:
+    assert cli_ctx.target is not None
+    cli_ctx.result = CliRunner().invoke(main, ["verify", str(cli_ctx.target), "--native-check"])
+
+
+@given(
+    "a mixed polyglot directory spanning Python, Java, TS, JS, Go, Rust, C, C++, and SMT2",
+    target_fixture="cli_ctx",
+)
+def given_mixed_polyglot_dir(tmp_path: Path) -> CliContext:
+    mix = tmp_path / "mix"
+    mix.mkdir()
+    (mix / "a_py.py").write_text(
+        "import icontract\n\n@icontract.ensure(lambda x, result: result == x + 1)\n"
+        "def m_py(x: int) -> int:\n    return x + 1\n",
+        encoding="utf-8",
+    )
+    (mix / "b_c.c").write_text(
+        "#include <stdint.h>\n// @axiom\n// @requires x >= 0 && x <= 10\n"
+        "// @ensures result == x + 1\nint32_t m_c(int32_t x) { return x + 1; }\n",
+        encoding="utf-8",
+    )
+    (mix / "c_cpp.cpp").write_text(
+        "#include <cstdint>\n// @axiom\n// @requires x >= 0 && x <= 10\n"
+        "// @ensures result == x + 1\nint32_t m_cpp(int32_t x) { return x + 1; }\n",
+        encoding="utf-8",
+    )
+    (mix / "d_go.go").write_text(
+        "package p\n// @axiom\n// @requires x >= 0 && x <= 10\n"
+        "// @ensures result == x + 1\nfunc MGo(x int32) int32 { return x + 1 }\n",
+        encoding="utf-8",
+    )
+    (mix / "e_java.java").write_text(
+        "public class MJava {\n    // @axiom\n    // @requires x >= 0 && x <= 10\n"
+        "    // @ensures result == x + 1\n    public static int mJava(int x) { return x + 1; }\n}\n",
+        encoding="utf-8",
+    )
+    (mix / "f_js.js").write_text(
+        "// @axiom\n// @param x: number\n// @mode safeint\n// @requires x >= 0 && x <= 10\n"
+        "// @ensures result == x + 1\nfunction mJs(x) { return x + 1; }\n",
+        encoding="utf-8",
+    )
+    (mix / "g_rs.rs").write_text(
+        "// @axiom\n// @requires x >= 0 && x <= 10\n"
+        "// @ensures result == x + 1\npub fn m_rs(x: i32) -> i32 { x + 1 }\n",
+        encoding="utf-8",
+    )
+    (mix / "h_smt.smt2").write_text(
+        "; @axiom m_smt\n(declare-const x Int)\n(assert (>= x 0))\n; @goal\n(assert (not (>= (+ x 1) 1)))\n",
+        encoding="utf-8",
+    )
+    (mix / "i_ts.ts").write_text(
+        "// @axiom\n// @mode safeint\n// @requires x >= 0 && x <= 10\n"
+        "// @ensures result == x + 1\nexport function mTs(x: number): number { return x + 1; }\n",
+        encoding="utf-8",
+    )
+    return CliContext(target=mix)
+
+
+@then(parsers.parse("the JSON payload contains {count:d} proved axioms with language and source_file metadata"))
+def then_mixed_polyglot_payload(cli_ctx: CliContext, count: int) -> None:
+    assert cli_ctx.result is not None
+    payload = json.loads(cli_ctx.result.output)
+    assert payload["ok"] is True
+    assert len(payload["results"]) == count
+    assert [row["axiom_id"] for row in payload["results"]] == [
+        "m_py",
+        "m_c",
+        "m_cpp",
+        "MGo",
+        "mJava",
+        "mJs",
+        "m_rs",
+        "m_smt",
+        "mTs",
+    ]
+    assert all(row["status"] == "proved" for row in payload["results"])
+    assert all("language" in row and "source_file" in row for row in payload["results"][1:])
+
+
+@then("every default Python JSON result has exact 6 v0.1 keys")
+def then_default_python_exact_keys(cli_ctx: CliContext) -> None:
+    assert cli_ctx.result is not None
+    payload = json.loads(cli_ctx.result.output)
+    for row in payload["results"]:
+        assert set(row.keys()) == {"axiom_id", "prover", "status", "message", "counterexample", "elapsed_ms"}
