@@ -157,6 +157,27 @@ def given_java_file(tmp_path: Path, filename: str) -> SpringBootContext:
     return SpringBootContext(target=java_path)
 
 
+@given(parsers.parse('an annotated Spring Boot Java file "{filename}"'), target_fixture="sb_ctx")
+def given_annotated_java_file(tmp_path: Path, filename: str) -> SpringBootContext:
+    java_path = tmp_path / filename
+    java_path.write_text(
+        "public class OrderSaga {\n"
+        "    // States: 0=CREATED, 1=RESERVED, 2=PAID, 3=SHIPPED, 4=COMPLETED, 5=CANCELLED\n"
+        "    // @axiom\n"
+        "    // @requires state >= 0 && state <= 5 && target >= 0 && target <= 5\n"
+        "    // @ensures (state != 4 && state != 5) || result == state\n"
+        "    public static int transition(int state, int target) {\n"
+        "        if (state == 4 || state == 5) {\n"
+        "            return state;\n"
+        "        }\n"
+        "        return target;\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    return SpringBootContext(target=java_path)
+
+
 @when("I invoke first-ade verify on that Java file")
 def when_verify_java(sb_ctx: SpringBootContext) -> None:
     assert sb_ctx.target is not None
@@ -218,3 +239,85 @@ def then_java_cli_exit(sb_ctx: SpringBootContext, code: int, expected: str) -> N
     assert sb_ctx.cli_result is not None
     assert sb_ctx.cli_result.exit_code == code
     assert expected in sb_ctx.cli_result.output
+
+
+@when(
+    parsers.parse('ProverRegistry verifies Java example "{java_file}" for method "{method}"'), target_fixture="sb_ctx"
+)
+def when_registry_java_example(java_file: str, method: str) -> SpringBootContext:
+    from first_ade.provers.registry import ProverRegistry
+
+    results = ProverRegistry().verify(_REPO_ROOT / "examples" / "java" / java_file)
+    matched = [r for r in results if r.axiom_id == method]
+    assert len(matched) == 1
+    return SpringBootContext(prover_results=matched)
+
+
+@then(parsers.parse('the JVM axiom verdict is "{expected_status}"'))
+def then_jvm_verdict(sb_ctx: SpringBootContext, expected_status: str) -> None:
+    assert sb_ctx.prover_results is not None and len(sb_ctx.prover_results) == 1
+    assert sb_ctx.prover_results[0].status.value == expected_status
+
+
+@given(parsers.parse('a Spring Boot Java contract scenario "{case_id}"'), target_fixture="sb_ctx")
+def given_sb_java_scenario(tmp_path: Path, case_id: str) -> SpringBootContext:
+    snippets: dict[str, str] = {
+        "math_add_exact_guarded": (
+            "public class S {\n    // @axiom\n    // @requires x >= 0 && x < Integer.MAX_VALUE\n"
+            "    // @ensures result == x + 1\n    public static int f(int x) { return Math.addExact(x, 1); }\n}\n"
+        ),
+        "math_add_exact_unguarded": (
+            "public class S {\n    // @axiom\n    // @requires x >= 0\n"
+            "    // @ensures result == result\n    public static int f(int x) { return Math.addExact(x, 1); }\n}\n"
+        ),
+        "math_mul_exact_unguarded": (
+            "public class S {\n    // @axiom\n    // @requires x >= 0 && y >= 0\n"
+            "    // @ensures result >= 0\n"
+            "    public static int f(int x, int y) { return Math.multiplyExact(x, y); }\n}\n"
+        ),
+        "idempotent_cancel_replay": (
+            "public class S {\n    // @axiom\n    // @requires st >= 0 && st <= 5\n"
+            "    // @ensures st != 5 || result == 5\n"
+            "    public static int f(int st) { return st == 5 ? 5 : (st == 0 ? 5 : st); }\n}\n"
+        ),
+        "shift_mask_31_trap": (
+            "public class S {\n    // @axiom\n    // @requires a >= 0 && a <= 31\n"
+            "    // @ensures result >= 1\n    public static int f(int a) { return 1 << a; }\n}\n"
+        ),
+        "widening_abs_long": (
+            "public class S {\n    // @axiom\n    // @ensures result >= 0\n"
+            "    public static long f(int d) { long w = (long) d; return w < 0 ? -w : w; }\n}\n"
+        ),
+        "fee_tax_clearing_exceeds": (
+            "public class S {\n    // @axiom\n    // @requires gross >= 0 && feeBps >= 0 && feeBps <= 10000\n"
+            "    // @requires taxBps >= 0 && taxBps <= 5000\n"
+            "    // @ensures result >= 0\n"
+            "    public static long f(long gross, long feeBps, long taxBps) {\n"
+            "        return gross - ((gross * feeBps) / 10000) - ((gross * taxBps) / 10000);\n    }\n}\n"
+        ),
+        "circuit_open_blocks_all": (
+            "public class S {\n    // @axiom\n    // @requires isOpen == true\n"
+            "    // @ensures result == false\n"
+            "    public static boolean f(boolean isOpen, boolean cooldownElapsed) {\n"
+            "        if (isOpen && !cooldownElapsed) { return false; }\n"
+            "        return false;\n    }\n}\n"
+        ),
+    }
+    target = tmp_path / f"{case_id}.java"
+    target.write_text(snippets[case_id], encoding="utf-8")
+    return SpringBootContext(target=target)
+
+
+@when(parsers.parse('ProverRegistry verifies that Java file on "{platform}"'))
+def when_registry_java_platform(sb_ctx: SpringBootContext, platform: str) -> None:
+    from first_ade.ports import VerificationOptions
+    from first_ade.provers.registry import ProverRegistry
+
+    assert sb_ctx.target is not None
+    sb_ctx.prover_results = ProverRegistry(VerificationOptions(platforms=(platform,))).verify(sb_ctx.target)
+
+
+@then(parsers.parse('the Java contract status is "{expected_status}"'))
+def then_java_contract_status(sb_ctx: SpringBootContext, expected_status: str) -> None:
+    assert sb_ctx.prover_results is not None and len(sb_ctx.prover_results) == 1
+    assert sb_ctx.prover_results[0].status.value == expected_status

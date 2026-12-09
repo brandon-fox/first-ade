@@ -112,3 +112,40 @@ Feature: Fail-closed prover semantics, verdict lattice, and axiom discovery rule
       | construct |
       | sha256    |
       | crc32     |
+
+  Scenario Outline: Polyglot fail-closed lattice reports exact verdict without masking traps or vacuity
+    Given a polyglot fail-closed case "<case_id>" in language "<ext>"
+    When ProverRegistry verifies that polyglot fail-closed target
+    Then the primary verdict status is "<expected_status>"
+    And summary ok flag matches expected "<expected_ok>"
+
+    Examples:
+      | case_id            | ext   | expected_status | expected_ok |
+      | clean_c_inc        | .c    | proved          | True        |
+      | trap_c_signed_ovf  | .c    | refuted         | False       |
+      | trap_c_div_zero    | .c    | refuted         | False       |
+      | vacuous_c          | .c    | vacuous         | False       |
+      | loop_over_64_c     | .c    | unknown         | False       |
+      | unsafe_rust_fn     | .rs   | unknown         | False       |
+      | vacuous_rust       | .rs   | vacuous         | False       |
+      | trap_go_neg_shift  | .go   | refuted         | False       |
+      | vacuous_java       | .java | vacuous         | False       |
+      | nan_js_fp64        | .ts   | refuted         | False       |
+      | smt_proved         | .smt2 | proved          | True        |
+      | smt_refuted        | .smt2 | refuted         | False       |
+      | smt_vacuous        | .smt2 | vacuous         | False       |
+
+  Scenario Outline: Malformed SMT-LIB2 or encoding hostility fails closed before proving
+    Given a hostile input payload "<hostile_id>" with extension "<ext>"
+    Then ProverRegistry raises a fail-closed exception matching "<err_substr>"
+
+    Examples:
+      | hostile_id            | ext   | err_substr |
+      | smt_forbidden_reset   | .smt2 | Forbidden  |
+      | smt_premature_exit    | .smt2 | exit       |
+      | smt_unbalanced_pop    | .smt2 | pop        |
+      | smt_empty_parens      | .smt2 | Empty      |
+      | c_nul_byte            | .c    | NUL        |
+      | java_unclosed_comment | .java | comment    |
+      | py_nul_byte           | .py   | NUL        |
+

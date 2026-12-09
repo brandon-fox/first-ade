@@ -219,3 +219,23 @@ def then_ng_refuted(ng_ctx: NetGainContext) -> None:
     assert ng_ctx.prover_results is not None
     refuted = [r for r in ng_ctx.prover_results if r.status is VerdictStatus.REFUTED]
     assert refuted and any(r.counterexample for r in refuted)
+
+
+@when(
+    parsers.parse('ProverRegistry verifies real-world example "{rel_path}" for axiom "{axiom_id}" on "{platform}"'),
+    target_fixture="ng_ctx",
+)
+def when_registry_real_world_example(rel_path: str, axiom_id: str, platform: str) -> NetGainContext:
+    from first_ade.ports import VerificationOptions
+    from first_ade.provers.registry import ProverRegistry
+
+    results = ProverRegistry(VerificationOptions(platforms=(platform,))).verify(_REPO_ROOT / rel_path)
+    matched = [r for r in results if r.axiom_id in (axiom_id, f"{axiom_id}@{platform}")]
+    assert len(matched) == 1, f"Expected 1 match for {axiom_id} in {rel_path}, got {[r.axiom_id for r in results]}"
+    return NetGainContext(prover_results=matched)
+
+
+@then(parsers.parse('that real-world axiom reports "{expected_status}"'))
+def then_real_world_axiom_status(ng_ctx: NetGainContext, expected_status: str) -> None:
+    assert ng_ctx.prover_results is not None and len(ng_ctx.prover_results) == 1
+    assert ng_ctx.prover_results[0].status.value == expected_status

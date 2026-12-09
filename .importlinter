@@ -3,12 +3,33 @@ root_packages =
     first_ade
 
 [importlinter:contract:ports-independence]
-name = Ports layer stays decoupled from provers, cli, and reference
+name = Ports layer stays decoupled from platforms, provers, cli, and reference
 type = forbidden
 source_modules =
     first_ade.ports
 forbidden_modules =
+    first_ade.platforms
     first_ade.provers
+    first_ade.cli
+    first_ade.reference
+
+[importlinter:contract:platforms-independence]
+name = Platforms layer stays pure stdlib and decoupled from ports, provers, cli, and reference
+type = forbidden
+source_modules =
+    first_ade.platforms
+forbidden_modules =
+    first_ade.ports
+    first_ade.provers
+    first_ade.cli
+    first_ade.reference
+
+[importlinter:contract:provers-independence]
+name = Provers layer stays decoupled from cli and reference
+type = forbidden
+source_modules =
+    first_ade.provers
+forbidden_modules =
     first_ade.cli
     first_ade.reference
 
@@ -19,5 +40,6 @@ source_modules =
     first_ade.reference
 forbidden_modules =
     first_ade.ports
+    first_ade.platforms
     first_ade.provers
     first_ade.cli

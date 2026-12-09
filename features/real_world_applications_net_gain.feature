@@ -108,3 +108,30 @@ Feature: High-stakes real-world application axioms (where formal proofs deliver 
       | inverted_modifier_sign |
       | readonly_override_leak |
       | cumulative_overdose    |
+
+  Scenario Outline: High-stakes real-world examples across 7 languages yield exact formal verdicts
+    When ProverRegistry verifies real-world example "<rel_path>" for axiom "<axiom_id>" on "<platform>"
+    Then that real-world axiom reports "<expected_status>"
+
+    Examples:
+      | rel_path                                  | axiom_id              | platform     | expected_status |
+      | examples/java/ThreeLegClearing.java       | merchantPayout        | jvm          | proved          |
+      | examples/java/ResilienceBackoff.java      | absDeltaBuggy         | jvm          | refuted         |
+      | examples/java/ResilienceBackoff.java      | absDeltaSafe          | jvm          | proved          |
+      | examples/typescript/checkout_safeint.ts   | computeCheckoutSafeInt | node-v8     | proved          |
+      | examples/typescript/checkout_safeint.ts   | incCentsBuggySafeInt  | node-v8      | refuted         |
+      | examples/typescript/webhook_auth.ts       | acceptWebhook         | node-v8      | proved          |
+      | examples/go/raft/raft_consensus.go        | RaftQuorum            | linux-x86_64 | proved          |
+      | examples/go/raft/raft_consensus.go        | AdvanceTerm           | linux-x86_64 | proved          |
+      | examples/go/raft/raft_consensus.go        | AdvanceTermBuggy      | linux-x86_64 | refuted         |
+      | examples/go/lease/lease_ttl.go            | LeaseDeadline         | linux-x86_64 | proved          |
+      | examples/go/lease/lease_ttl.go            | LeaseDeadlineBuggy    | linux-x86_64 | refuted         |
+      | examples/rust/dma_bounds.rs               | dma_in_bounds_safe    | linux-x86_64 | proved          |
+      | examples/rust/dma_bounds.rs               | dma_in_bounds_unchecked | linux-x86_64 | refuted       |
+      | examples/c_cpp/tlv_parser.c               | tlv_payload_safe      | linux-x86_64 | proved          |
+      | examples/c_cpp/tlv_parser.c               | tlv_payload_buggy     | linux-x86_64 | refuted         |
+      | examples/c_cpp/clinical_pump.cpp          | total_infusion_safe   | linux-x86_64 | proved          |
+      | examples/c_cpp/clinical_pump.cpp          | total_infusion_buggy  | linux-x86_64 | refuted         |
+      | examples/smt2/protocol_safety.smt2        | escrow_conservation   | linux-x86_64 | proved          |
+      | examples/smt2/protocol_safety.smt2        | quorum_intersection   | linux-x86_64 | proved          |
+

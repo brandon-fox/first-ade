@@ -276,3 +276,102 @@ def then_raw_crosshair_passes(prover_ctx: ProverContext) -> None:
         check=False,
     )
     assert proc.returncode == 0, f"Expected raw crosshair exit 0, got {proc.returncode}: {proc.stdout}"
+
+
+@given(parsers.parse('a polyglot fail-closed case "{case_id}" in language "{ext}"'), target_fixture="prover_ctx")
+def given_polyglot_fail_closed_case(tmp_path: Path, case_id: str, ext: str) -> ProverContext:
+    snippets: dict[str, str] = {
+        "clean_c_inc": (
+            "#include <stdint.h>\n// @axiom\n// @requires x >= 0 && x <= 10\n"
+            "// @ensures result == x + 1\nint32_t f(int32_t x) { return x + 1; }\n"
+        ),
+        "trap_c_signed_ovf": (
+            "#include <stdint.h>\n// @axiom\n// @requires x >= 0\n"
+            "// @ensures result == result\nint32_t f(int32_t x) { return x + 1; }\n"
+        ),
+        "trap_c_div_zero": (
+            "#include <stdint.h>\n// @axiom\n// @ensures result == result\n"
+            "int32_t f(int32_t a, int32_t b) { return a / b; }\n"
+        ),
+        "vacuous_c": (
+            "#include <stdint.h>\n// @axiom\n// @requires x > 10 && x < 5\n"
+            "// @ensures result == x\nint32_t f(int32_t x) { return x; }\n"
+        ),
+        "loop_over_64_c": (
+            "#include <stdint.h>\n// @axiom\n// @ensures result >= 0\n"
+            "int32_t f(int32_t x) {\n    int32_t acc = 0;\n"
+            "    for (int i = 0; i < 65; i = i + 1) { acc = acc + 1; }\n    return acc;\n}\n"
+        ),
+        "unsafe_rust_fn": "// @axiom\n// @ensures result == x\npub unsafe fn f(x: i32) -> i32 { x }\n",
+        "vacuous_rust": (
+            "// @axiom\n// @requires x > 5 && x < 2\n// @ensures result == x\npub fn f(x: i32) -> i32 { x }\n"
+        ),
+        "trap_go_neg_shift": (
+            "package p\n// @axiom\n// @ensures result == result\nfunc F(x int32, n int32) int32 { return x << n }\n"
+        ),
+        "vacuous_java": (
+            "public class V {\n    // @axiom\n    // @requires x > 10 && x < 1\n"
+            "    // @ensures result == x\n    public static int f(int x) { return x; }\n}\n"
+        ),
+        "nan_js_fp64": (
+            "// @axiom\n// @mode fp64\n// @ensures result >= 0\n"
+            "export function f(x: number): number { return x < 0 ? 0 : x; }\n"
+        ),
+        "smt_proved": (
+            "; @axiom s\n(declare-const x Int)\n(assert (>= x 0))\n; @goal\n(assert (not (>= (+ x 1) 1)))\n"
+        ),
+        "smt_refuted": "; @axiom s\n(declare-const x Int)\n(assert (>= x 0))\n; @goal\n(assert (not (> x 0)))\n",
+        "smt_vacuous": (
+            "; @axiom s\n(declare-const x Int)\n(assert (> x 5))\n(assert (< x 2))\n; @goal\n(assert (not (>= x 0)))\n"
+        ),
+    }
+    target = tmp_path / f"{case_id}{ext}"
+    target.write_text(snippets[case_id], encoding="utf-8")
+    return ProverContext(target=target)
+
+
+@when("ProverRegistry verifies that polyglot fail-closed target")
+def when_registry_verifies_fail_closed(prover_ctx: ProverContext) -> None:
+    from first_ade.provers.registry import ProverRegistry
+
+    assert prover_ctx.target is not None
+    prover_ctx.results = ProverRegistry().verify(prover_ctx.target)
+
+
+@then(parsers.parse('the primary verdict status is "{expected_status}"'))
+def then_primary_verdict(prover_ctx: ProverContext, expected_status: str) -> None:
+    assert len(prover_ctx.results) == 1
+    assert prover_ctx.results[0].status.value == expected_status
+
+
+@then(parsers.parse('summary ok flag matches expected "{expected_ok}"'))
+def then_summary_ok_flag(prover_ctx: ProverContext, expected_ok: str) -> None:
+    assert VerificationSummary(results=tuple(prover_ctx.results)).ok is (expected_ok == "True")
+
+
+@given(parsers.parse('a hostile input payload "{hostile_id}" with extension "{ext}"'), target_fixture="prover_ctx")
+def given_hostile_payload(tmp_path: Path, hostile_id: str, ext: str) -> ProverContext:
+    payloads: dict[str, bytes] = {
+        "smt_forbidden_reset": b"(reset)\n; @axiom a\n(declare-const x Int)\n; @goal\n(assert false)\n",
+        "smt_premature_exit": b"; @axiom a\n(declare-const x Int)\n(exit)\n; @goal\n(assert false)\n",
+        "smt_unbalanced_pop": b"; @axiom a\n(pop 1)\n; @goal\n(assert false)\n",
+        "smt_empty_parens": b"()\n; @axiom a\n; @goal\n(assert false)\n",
+        "c_nul_byte": b"int f(int x) {\x00 return x; }\n",
+        "java_unclosed_comment": b"/* unclosed comment\npublic class A {}\n",
+        "py_nul_byte": b"def f(x: int) -> int:\x00\n    return x\n",
+    }
+    target = tmp_path / f"{hostile_id}{ext}"
+    target.write_bytes(payloads[hostile_id])
+    return ProverContext(target=target)
+
+
+@then(parsers.parse('ProverRegistry raises a fail-closed exception matching "{err_substr}"'))
+def then_registry_raises_fail_closed(prover_ctx: ProverContext, err_substr: str) -> None:
+    import pytest
+
+    from first_ade.provers.registry import ProverRegistry
+
+    assert prover_ctx.target is not None
+    with pytest.raises(Exception) as exc_info:
+        ProverRegistry().verify(prover_ctx.target)
+    assert err_substr.lower() in str(exc_info.value).lower()
