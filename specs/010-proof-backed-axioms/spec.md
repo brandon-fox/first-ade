@@ -27,13 +27,13 @@ AI coding agents generate plausible implementation code and example-based unit t
 
 ## Target Goals
 
-### Immediate MVP (`v0.1.0`)
+### Immediate MVP (`v0.1.1`)
 
-- **G1 — Prove Value Beyond Unit Testing**: Provide a ~100-line pure-Python escrow reference domain (`src/first_ade/reference/escrow.py`) and 5 protected mathematical axioms (`axioms/escrow_axioms.py`). All 5 pass (`PROVED`) on the clean implementation; 3 realistic subtle bugs (`src == dst` self-transfer inflation, negative-amount transfer theft, unzeroed held balance on release) pass 100% of example `pytest` assertions while `first-ade verify` refutes all 3 (`exit 2`) with concrete Z3 counterexamples.
-- **G2 — Zero False-Green Proofs**: Normalize solver verdicts (`PROVED | REFUTED | UNKNOWN | VACUOUS`) and prove with an adversarial test that vacuous preconditions and solver timeouts cause raw `crosshair check` to exit `0` while `first-ade verify` fails closed with `exit 2`.
-- **G3 — Un-Gameable Human–AI Trust Boundary**: `first-ade guard` exits `2` on any diff modifying, adding, deleting, or renaming `axioms/**`—even when accompanied by a new ADR—unless explicitly authorized (`--allow-axiom-edit` locally or PR label `axiom-change-approved` in CI), backed locally by `.claude/settings.json` deny rules.
-- **G4 — Minimal Prover-Extensible Architecture**: Ship only two commands (`first-ade verify`, `first-ade guard`), a ~35-line `Prover` protocol (`src/first_ade/ports.py`), and one backend in v0.1 (`CrossHairProver` using CrossHair + Z3), keeping axioms in native language syntax with zero DSL or stock-tool wrappers.
-- **G5 — Honest Repository & Clean CI**: Retire `Σ`/`Π` theater, `src/ade_compliance/`, and obsolete workflows; keep `docs/decisions/` as architectural history with ADR 0012; lead `README.md` with the problem, values, quickstart, and runnable falsification suite.
+- **G1 — Prove Value Beyond Unit Testing & Fuzzing**: Provide a ~140-line pure-Python escrow reference domain (`src/first_ade/reference/escrow.py`) and 5 protected mathematical safety + liveness axioms (`axioms/escrow_axioms.py`). All 5 pass (`PROVED`) on the clean implementation; a 3-variable relational parity bug (`new_buyer == new_seller` with `amount > 1000`) passes both `pytest` and 300 `Hypothesis` examples while `first-ade verify` refutes it with a Z3 counterexample; a trivial no-op returning `ok=False` fails `REFUTED`; and classic edge-case bugs pass example tests while Z3 refutes them.
+- **G2 — Zero False-Green Proofs**: Normalize solver verdicts (`PROVED | REFUTED | UNKNOWN | VACUOUS`), inspect every public top-level function in target axiom files, and prove raw `crosshair check` silently exits `0` on vacuous preconditions, timeouts, and typo functions while `first-ade verify` fails closed with `exit 2`.
+- **G3 — Un-Gameable Human–AI Trust Boundary**: Enforce protected paths (`axioms/`, `.github/workflows/`, `.claude/settings.json`, `tests/falsification/`) via `.claude/settings.json` deny rules and an inline 6-line CI `git diff` check requiring the human-only `axiom-change-approved` PR label—even if accompanied by a dummy ADR.
+- **G4 — Single-Command Prover-Extensible Architecture**: Ship one command (`first-ade verify`), a ~45-line `Prover` protocol (`src/first_ade/ports.py`), and one backend in v0.1 (`CrossHairProver` using CrossHair + Z3), keeping axioms in native Python syntax with zero DSL or stock-tool wrappers.
+- **G5 — Honest Repository & Clean CI**: Retire `Σ`/`Π` theater, `src/ade_compliance/`, `guard.py` wrapper bloat, and obsolete workflows; document CrossHair/Z3's real Python ceiling plainly in `README.md`.
 
 ### Post-`v0.1.0` Horizon
 

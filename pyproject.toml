@@ -1,9 +1,9 @@
 [project]
 name = "first-ade"
-version = "0.1.0"
+version = "0.1.1"
 authors = [{ name = "Brandon Fox", email = "bfoxtrotfarm@gmail.com" }]
 license = { text = "MIT" }
-description = "Proof-backed domain axioms for AI-assisted Python code: fail-closed Z3 verification and tamper-proof axiom guarding."
+description = "Proof-backed domain axioms for AI-assisted Python code: fail-closed Z3 verification."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "hypothesis>=6.100.0",
     "import-linter>=2.0.0",
     "mypy>=1.10.0",
     "pre-commit>=4.0.0",

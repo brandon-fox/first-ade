@@ -1,4 +1,4 @@
-"""Minimal two-command CLI: `first-ade verify` and `first-ade guard`."""
+"""Single-command CLI: `first-ade verify`."""
 
 from __future__ import annotations
 
@@ -8,14 +8,13 @@ from pathlib import Path
 
 import click
 
-from first_ade.guard import DEFAULT_PROTECTED_GLOBS, check_guard
 from first_ade.ports import VerificationSummary
 from first_ade.provers.crosshair_prover import CrossHairProver
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
 def main() -> None:
-    """First-ADE: fail-closed proof verification and tamper-proof axiom guarding."""
+    """First-ADE: fail-closed proof verification for domain axioms."""
 
 
 @main.command("verify")
@@ -36,7 +35,7 @@ def main() -> None:
     help="Output format.",
 )
 def verify_cmd(target: Path, timeout: float, output_format: str) -> None:
-    """Symbolically prove all axioms in TARGET with fail-closed semantics."""
+    """Symbolically prove all public axiom functions in TARGET with fail-closed semantics."""
     try:
         prover = CrossHairProver(per_condition_timeout=timeout)
         results = prover.verify(target)
@@ -63,76 +62,13 @@ def verify_cmd(target: Path, timeout: float, output_format: str) -> None:
         click.echo(json.dumps(payload, indent=2))
     else:
         if not summary.results:
-            click.echo(f"FAIL [EMPTY]: No axiom_* functions found in {target}", err=True)
+            click.echo(f"FAIL [EMPTY]: No public axiom functions found in {target}", err=True)
         else:
             for r in summary.results:
                 line = f"{r.status.value.upper():7s} {r.axiom_id} ({r.prover}, {r.elapsed_ms:.1f}ms) — {r.message}"
                 click.echo(line, err=(not summary.ok))
 
     sys.exit(0 if summary.ok else 2)
-
-
-@main.command("guard")
-@click.option(
-    "--repo-root",
-    type=click.Path(exists=True, file_okay=False, path_type=Path),
-    default=Path("."),
-    show_default=True,
-    help="Path to repository root.",
-)
-@click.option(
-    "--base",
-    "base_ref",
-    default="HEAD",
-    show_default=True,
-    help="Base git ref to diff against.",
-)
-@click.option(
-    "--staged",
-    is_flag=True,
-    default=False,
-    help="Inspect staged git changes only.",
-)
-@click.option(
-    "--protect",
-    "protect_globs",
-    multiple=True,
-    help="Protected glob pattern (defaults to axioms/**).",
-)
-@click.option(
-    "--allow-axiom-edit",
-    is_flag=True,
-    default=False,
-    help="Explicit human authorization to modify protected axiom paths.",
-)
-def guard_cmd(
-    repo_root: Path,
-    base_ref: str,
-    staged: bool,
-    protect_globs: tuple[str, ...],
-    allow_axiom_edit: bool,
-) -> None:
-    """Fail if protected axiom files changed without explicit human authorization."""
-    globs = protect_globs if protect_globs else DEFAULT_PROTECTED_GLOBS
-    try:
-        result = check_guard(
-            repo_root=repo_root.resolve(),
-            base_ref=base_ref,
-            staged=staged,
-            protected_globs=globs,
-            allow_axiom_edit=allow_axiom_edit,
-        )
-    except Exception as exc:
-        click.echo(f"[ERROR] {exc}", err=True)
-        sys.exit(1)
-
-    if result.ok:
-        click.echo("First-ADE GUARD PASS")
-        sys.exit(0)
-
-    for v in result.violations:
-        click.echo(f"FAIL [GUARD] {v}", err=True)
-    sys.exit(2)
 
 
 if __name__ == "__main__":

@@ -8,8 +8,7 @@
       "Edit(.claude/settings.json)",
       "Write(.claude/settings.json)",
       "Edit(tests/falsification/**)",
-      "Write(tests/falsification/**)",
-      "Bash(first-ade guard *--allow-axiom-edit*)"
+      "Write(tests/falsification/**)"
     ]
   }
 }

@@ -56,7 +56,7 @@ def _load_module(path: Path) -> ModuleType:
 def _collect_axiom_functions(module: ModuleType) -> list[Callable[..., Any]]:
     funcs: list[Callable[..., Any]] = []
     for name, obj in inspect.getmembers(module, inspect.isfunction):
-        if name.startswith("axiom_") and getattr(obj, "__module__", None) == module.__name__:
+        if not name.startswith("_") and getattr(obj, "__module__", None) == module.__name__:
             funcs.append(obj)
     return sorted(funcs, key=lambda fn: fn.__code__.co_firstlineno)
 
