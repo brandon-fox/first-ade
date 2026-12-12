@@ -121,6 +121,14 @@ A claim is reported as **supported on this slice** only when its null is false a
 - A feasibility spike preceded this file: the mapping function, axioms 1 to 3 and four hand-made variants were run through `first-ade verify` in a scratch directory. Those four variants are not in the corpus.
 - Prover verdicts depend on the solver versions, which the ledger records.
 
+## Amendments
+
+Dated changes to this definition. Each was made before any gate ran against a corpus change.
+
+- **2026-12-12, statistical test.** The existing suite contains one statistical test, a chi-square over 10,000 rolls at the 1% level, which fails about one run in a hundred on correct code. A pytest failure in gate A counts as a rejection only if it repeats on an immediate second run.
+- **2026-12-12, time limits.** Per command: ruff 30 s, mypy 120 s, pytest 60 s, behave 60 s, `first-ade verify` 120 s.
+- **2026-12-12, which axioms gate C enforces.** On the reference, axioms 1, 2, 3 and 5 were proved, axiom 4 returned `unknown`, and axioms 6 and 7 returned `refuted`. By the rule above, gate C enforces 1, 2, 3 and 5; the other three are recorded as attempts.
+
 ## Reproduction
 
 One command in the Vindicta repository re-runs every row and rewrites the ledger. A reader compares verdict columns; the timing columns will differ.
