@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Measurement defined, not yet run. This file was committed before any slice code was written; `results.md` is added by the run.
+**Status**: Run on 2026-12-12; the results are in [results.md](results.md). This definition was committed before any slice code was written (`7d89a64`) and amended once before the corpus ran (`8d417d6`). Only this status line changed afterwards.
 
 **Governing spec**: [specs/010-proof-backed-axioms](../010-proof-backed-axioms/spec.md), goal G6 and kill criterion K2. Decision record: [ADR 0012](../../docs/decisions/0012-replace-process-theater-with-proof-backed-axioms.md).
 

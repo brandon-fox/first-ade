@@ -106,6 +106,12 @@ The maintainer judges these. Nothing monitors them.
 
 Each is resolved by a test, not by discussion.
 
-- `VERIFY:` the control is accepted by all three gates. Test: the control row of the ledger.
-- `VERIFY:` gate C is fast enough to run on every pull request. Test: its wall-clock seconds on the control.
-- `VERIFY:` axioms 6 and 7 reach the prover's ceiling, as the README of this repository predicts for hashing. Test: their recorded verdicts.
+- Resolved 2026-12-12: the control is accepted by all three gates.
+- Resolved 2026-12-12: gate C takes 1.01 seconds on the control, so it can run on every pull request.
+- Resolved 2026-12-12, against the prediction: axioms 6 and 7 did not come back `unknown`. They came back `refuted`, falsely; see [results.md](results.md).
+- `VERIFY:` the ruleset rules of issue 191, still unread (decision D1).
+- `VERIFY:` a second pass over the whole ledger reproduces it. A sample of 40 rows did; the full re-run is one command and about an hour on two cores.
+
+## Decision the results force
+
+K-d is met: the null for the tool holds. What happens to the proof tier is the maintainer's decision and is not taken in this pull request.
