@@ -38,6 +38,7 @@ AI coding agents generate plausible implementation code and example-based unit t
 ### Post-`v0.1.0` Horizon
 
 - **G6 — Real-World Validation**: Install `first-ade@v0.1.0` into one real repository (`nectR`, `Vindicta`, or `ALOS`) and verify 3–5 real domain invariants.
+  - Run as a measured case study on the Vindicta dice core: [specs/011-vindicta-dice-case-study](../011-vindicta-dice-case-study/spec.md).
 - **G7 — Earned Graduation to Lean 4 or Dafny 4**: Implement a `Dafny 4` (compiled to Python) or `Lean 4` backend behind `first_ade.ports.Prover` only when a real domain axiom in G6 hits CrossHair/Z3's `UNKNOWN` ceiling despite clean code.
 
 ---
