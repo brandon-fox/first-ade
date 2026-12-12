@@ -82,7 +82,7 @@ The same gates were run against the code of `main` at the first slice commit: fo
 Four of seven are proved, which is above the half that the definition set.
 
 - **Axiom 4.** The validation function interpolates its arguments into its error messages, and the prover cannot confirm a path that formats a symbolic value. In a scratch copy, the same checks with fixed messages are proved in 31 ms and a pure predicate in 16 ms. The code was not bent to fit: the reference keeps its messages.
-- **Axioms 6 and 7.** The prover passes a symbolic `bytes` into a result model, the model's validator rejects it as not being bytes, and the resulting exception is reported as a refutation. The input reported for axiom 7 returns equal sequences when called directly. Fail-closed, so nothing unsafe passes, but the report names a counterexample that does not exist.
+- **Axioms 6 and 7.** The prover passes a symbolic `bytes` into a result model, the model's validator rejects it as not being bytes, and the resulting exception is reported as a refutation. Called directly with the inputs the prover reported, both axioms hold. Fail-closed, so nothing unsafe passes, but the report names a counterexample that does not exist.
 
 Of gate C's 104 rejections, 102 carried a `refuted` verdict and 2 were `unknown` alone.
 
